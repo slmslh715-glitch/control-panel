@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة التحكم بالتطبيقات</title>
+<style>
+  :root {
+    --bg:#f3f5f9; --card:#ffffff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --brand:#0b6e4f; --brand-ink:#ffffff; --brand-soft:#e3f4ec;
+    --ok:#15803d; --ok-bg:#dcfce7; --bad:#b91c1c; --bad-bg:#fee2e2;
+    --warn:#a16207; --warn-bg:#fef3c7; --info:#1d4ed8; --info-bg:#dbeafe;
+    --shadow:0 1px 2px rgba(15,23,42,.05),0 6px 18px rgba(15,23,42,.06);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#0d1117; --card:#151b23; --text:#e6edf3; --muted:#8b98a9; --line:#242c37;
+      --brand:#34b58a; --brand-ink:#04281c; --brand-soft:#12312a;
+      --ok:#4ade80; --ok-bg:#11301e; --bad:#f87171; --bad-bg:#3b1719;
+      --warn:#fbbf24; --warn-bg:#352a0e; --info:#7db4ff; --info-bg:#14264a;
+      --shadow:0 1px 2px rgba(0,0,0,.4);
+    }
+  }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body {
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Segoe UI","Noto Sans Arabic",Tahoma,system-ui,sans-serif; line-height:1.6;
+  }
+  button, input, select, textarea { font:inherit; color:inherit; }
+  .wrap { max-width:1180px; margin:0 auto; padding:0 16px 48px; }
+
+  /* الرأس */
+  header.top { background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header.top .in { max-width:1180px; margin:0 auto; padding:12px 16px; display:flex; align-items:center; gap:12px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; font-size:18px; }
+  .logo { width:36px; height:36px; border-radius:10px; background:var(--brand); color:var(--brand-ink); display:grid; place-items:center; }
+  .spacer { flex:1; }
+  .who { color:var(--muted); font-size:13px; }
+  .badge-demo { background:var(--warn-bg); color:var(--warn); padding:2px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+
+  /* أزرار */
+  .btn { border:1px solid var(--line); background:var(--card); padding:8px 14px; border-radius:10px; cursor:pointer; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
+  .btn:hover { background:var(--bg); }
+  .btn.primary { background:var(--brand); color:var(--brand-ink); border-color:var(--brand); }
+  .btn.primary:hover { filter:brightness(.95); }
+  .btn.danger { background:var(--bad); color:#fff; border-color:var(--bad); }
+  .btn.good { background:var(--ok); color:#fff; border-color:var(--ok); }
+  .btn.small { padding:6px 10px; font-size:13px; }
+  .btn:disabled { opacity:.55; cursor:not-allowed; }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:3px solid var(--info); outline-offset:1px; }
+
+  /* الإحصاءات */
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin:20px 0; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; box-shadow:var(--shadow); }
+  .stat .k { color:var(--muted); font-size:13px; }
+  .stat .v { font-size:26px; font-weight:800; margin-top:2px; }
+  .stat.bad .v { color:var(--bad); } .stat.ok .v { color:var(--ok); } .stat.warn .v { color:var(--warn); }
+
+  /* شريط الأدوات */
+  .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:16px; }
+  .search { flex:1; min-width:200px; padding:10px 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; }
+  .chip { border:1px solid var(--line); background:var(--card); padding:6px 12px; border-radius:999px; cursor:pointer; font-size:13px; font-weight:600; color:var(--muted); }
+  .chip[aria-pressed="true"] { background:var(--brand-soft); color:var(--brand); border-color:var(--brand); }
+
+  /* بطاقات التطبيقات */
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:14px; }
+  .app { background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow); display:flex; flex-direction:column; gap:12px; border-top:4px solid var(--line); }
+  .app.s-active { border-top-color:var(--ok); } .app.s-soon { border-top-color:var(--warn); }
+  .app.s-suspended, .app.s-expired { border-top-color:var(--bad); }
+  .app h3 { margin:0; font-size:17px; }
+  .app .client { color:var(--muted); font-size:13px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .pill { padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; white-space:nowrap; }
+  .pill.ok { background:var(--ok-bg); color:var(--ok); } .pill.bad { background:var(--bad-bg); color:var(--bad); }
+  .pill.warn { background:var(--warn-bg); color:var(--warn); }
+  dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:4px 12px; font-size:13px; }
+  dt { color:var(--muted); } dd { margin:0; font-weight:600; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; }
+  .actions .kill { flex:1 1 100%; justify-content:center; padding:10px; font-size:15px; }
+  .idbox { font-family:ui-monospace,Consolas,monospace; font-size:12px; background:var(--bg); border:1px dashed var(--line); border-radius:8px; padding:6px 8px; display:flex; align-items:center; justify-content:space-between; gap:8px; direction:ltr; }
+  .idbox span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .empty { text-align:center; color:var(--muted); padding:60px 16px; background:var(--card); border:1px dashed var(--line); border-radius:var(--radius); }
+
+  /* نافذة */
+  dialog { border:none; border-radius:16px; padding:0; width:min(520px,calc(100vw - 24px)); background:var(--card); color:var(--text); box-shadow:0 20px 60px rgba(0,0,0,.35); }
+  dialog::backdrop { background:rgba(2,6,23,.55); }
+  .dlg-h { padding:16px 20px; border-bottom:1px solid var(--line); font-weight:800; font-size:17px; }
+  .dlg-b { padding:16px 20px; display:grid; gap:12px; max-height:70vh; overflow:auto; }
+  .dlg-f { padding:14px 20px; border-top:1px solid var(--line); display:flex; gap:8px; justify-content:flex-start; }
+  label.f { display:grid; gap:4px; font-size:13px; font-weight:600; color:var(--muted); }
+  label.f input, label.f textarea, label.f select { padding:9px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--text); font-weight:400; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .hint { font-size:12px; color:var(--muted); font-weight:400; }
+
+  /* صفحات الدخول والإعداد */
+  .center { min-height:100vh; display:grid; place-items:center; padding:16px; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:28px; width:min(420px,100%); box-shadow:var(--shadow); display:grid; gap:14px; }
+  .box h1 { margin:0; font-size:22px; }
+  .err { color:var(--bad); font-size:13px; min-height:18px; }
+  code.k { direction:ltr; display:block; background:var(--bg); padding:8px; border-radius:8px; word-break:break-all; font-size:12px; }
+
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text); color:var(--bg); padding:10px 18px; border-radius:10px; font-weight:600; opacity:0; pointer-events:none; transition:opacity .2s; z-index:50; }
+  #toast.show { opacity:1; }
+  @media (max-width:560px) { .two { grid-template-columns:1fr; } .grid { grid-template-columns:1fr; } .who { display:none; } }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+import { firebaseConfig } from './config.js';
+
+const DEMO = new URLSearchParams(location.search).has('demo');
+const $root = document.getElementById('root');
+const $toast = document.getElementById('toast');
+const DAY = 86400000;
+
+/* ───────── أدوات ───────── */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const money = (n) => (Number(n) || 0).toLocaleString('ar-DZ') + ' دج';
+const toast = (t) => { $toast.textContent = t; $toast.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => $toast.classList.remove('show'), 2400); };
+const fmtDate = (d) => d ? d.toLocaleDateString('ar-DZ', { year:'numeric', month:'short', day:'numeric' }) : 'بلا انتهاء';
+const toInput = (d) => d ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '';
+const fromInput = (s) => s ? new Date(s + 'T23:59:59') : null;
+const newId = () => { const a = new Uint8Array(18); crypto.getRandomValues(a); return Array.from(a, (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); };
+function ago(d) {
+  if (!d) return 'لم يتصل بعد';
+  const m = Math.round((Date.now() - d.getTime()) / 60000);
+  if (m < 2) return 'الآن'; if (m < 60) return `قبل ${m} دقيقة`;
+  const h = Math.round(m / 60); if (h < 48) return `قبل ${h} ساعة`;
+  return `قبل ${Math.round(h / 24)} يوم`;
+}
+function state(a) {
+  const now = Date.now();
+  if (a.status === 'suspended') return { key:'suspended', label:'موقوف', cls:'bad' };
+  if (a.validUntil && a.validUntil.getTime() < now) return { key:'expired', label:'منتهي (متوقف تلقائيا)', cls:'bad' };
+  if (a.validUntil && a.validUntil.getTime() - now < 7 * DAY) {
+    const d = Math.max(0, Math.ceil((a.validUntil.getTime() - now) / DAY));
+    return { key:'soon', label:`ينتهي خلال ${d} يوم`, cls:'warn' };
+  }
+  return { key:'active', label:'نشط', cls:'ok' };
+}
+
+/* ───────── طبقة البيانات: وضع تجريبي أو Firebase ───────── */
+function demoAdapter() {
+  const d = (n) => new Date(Date.now() + n * DAY);
+  let apps = [
+    { id:'demo1', name:'تطبيق شحن ديمو', client:'متجر النور', price:25000, totalPaid:25000, status:'active', validUntil:d(24), lastSeen:new Date(Date.now()-5*60000), version:'1.0.0', message:'', notes:'دفع شهري عبر CCP' },
+    { id:'demo2', name:'بوت واتساب للمبيعات', client:'مؤسسة الأمل', price:15000, totalPaid:30000, status:'active', validUntil:d(4), lastSeen:new Date(Date.now()-3*3600000), version:'1.2.1', message:'', notes:'' },
+    { id:'demo3', name:'تطبيق حجز المواعيد', client:'عيادة السلام', price:40000, totalPaid:0, status:'suspended', validUntil:d(12), lastSeen:new Date(Date.now()-30*3600000), version:'0.9.0', message:'تم إيقاف الخدمة لعدم تسديد المستحقات. تواصل مع المطوّر.', notes:'لم يدفع الدفعة الثانية' },
+    { id:'demo4', name:'متجر إلكتروني', client:'ورشة الإبداع', price:60000, totalPaid:60000, status:'active', validUntil:d(-3), lastSeen:new Date(Date.now()-3*DAY), version:'2.0.0', message:'', notes:'' },
+  ];
+  let listener = () => {}, pays = {};
+  const emit = () => listener(apps.map((a) => ({ ...a })));
+  return {
+    user: { email: 'demo@example.com' },
+    subscribe(cb) { listener = cb; emit(); return () => {}; },
+    async save(id, v, isNew) { const i = apps.findIndex((a) => a.id === id);
+      if (i < 0) apps.unshift({ totalPaid:0, status:'active', lastSeen:null, version:'', ...v, id }); else apps[i] = { ...apps[i], ...v }; emit(); },
+    async setStatus(id, status) { apps = apps.map((a) => a.id === id ? { ...a, status } : a); emit(); },
+    async pay(id, amount, days, note) { apps = apps.map((a) => { if (a.id !== id) return a;
+      const base = a.validUntil && a.validUntil.getTime() > Date.now() ? a.validUntil : new Date();
+      return { ...a, totalPaid:(a.totalPaid || 0) + amount, status:'active', validUntil:new Date(base.getTime() + days * DAY) }; });
+      (pays[id] = pays[id] || []).push({ amount, days, note, date:new Date() }); emit(); },
+    async remove(id) { apps = apps.filter((a) => a.id !== id); emit(); },
+  };
+}
+
+async function firebaseAdapter(setView) {
+  const V = '10.12.2', B = `https://www.gstatic.com/firebasejs/${V}/`;
+  const [{ initializeApp }, A, F] = await Promise.all([
+    import(B + 'firebase-app.js'), import(B + 'firebase-auth.js'), import(B + 'firebase-firestore.js'),
+  ]);
+  const app = initializeApp(firebaseConfig);
+  const auth = A.getAuth(app), db = F.getFirestore(app);
+  const ts = (v) => (v && v.toDate ? v.toDate() : null);
+  return {
+    auth, A, F, db,
+    login: (e, p) => A.signInWithEmailAndPassword(auth, e, p),
+    logout: () => A.signOut(auth),
+    async isOwner(uid) { try { return (await F.getDoc(F.doc(db, 'admins', uid))).exists(); } catch { return false; } },
+    adapterFor(user) {
+      let L = {}, P = {}, u1, u2;
+      return {
+        user,
+        subscribe(cb) {
+          const merge = () => cb(Object.keys({ ...P, ...L }).filter((id) => P[id]).map((id) => ({
+            id, ...P[id], status:L[id]?.status || 'active', message:L[id]?.message || '',
+            validUntil:ts(L[id]?.validUntil), lastSeen:ts(L[id]?.lastSeen), version:L[id]?.version || '',
+          })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
+          u1 = F.onSnapshot(F.collection(db, 'apps'), (s) => { P = {}; s.forEach((x) => { const d = x.data(); P[x.id] = { ...d, createdAt:ts(d.createdAt)?.getTime() || 0 }; }); merge(); }, () => toast('تعذر تحميل التطبيقات'));
+          u2 = F.onSnapshot(F.collection(db, 'licenses'), (s) => { L = {}; s.forEach((x) => { L[x.id] = x.data(); }); merge(); }, () => toast('تعذر تحميل التراخيص'));
+          return () => { u1 && u1(); u2 && u2(); };
+        },
+        async save(id, v, isNew) {
+          const b = F.writeBatch(db);
+          b.set(F.doc(db, 'licenses', id), { status:v.status, message:v.message, validUntil:v.validUntil ? F.Timestamp.fromDate(v.validUntil) : null }, { merge:true });
+          const meta = { name:v.name, client:v.client, price:v.price, notes:v.notes };
+          if (isNew) { meta.createdAt = F.serverTimestamp(); meta.totalPaid = 0; }
+          b.set(F.doc(db, 'apps', id), meta, { merge:true });
+          await b.commit();
+        },
+        async setStatus(id, status) { await F.setDoc(F.doc(db, 'licenses', id), { status }, { merge:true }); },
+        async pay(id, amount, days, note) {
+          const cur = (await F.getDoc(F.doc(db, 'licenses', id))).data() || {};
+          const curEnd = ts(cur.validUntil);
+          const base = curEnd && curEnd.getTime() > Date.now() ? curEnd : new Date();
+          const b = F.writeBatch(db);
+          b.set(F.doc(db, 'licenses', id), { status:'active', validUntil:F.Timestamp.fromDate(new Date(base.getTime() + days * DAY)) }, { merge:true });
+          b.set(F.doc(db, 'apps', id), { totalPaid:F.increment(amount) }, { merge:true });
+          b.set(F.doc(F.collection(db, 'apps', id, 'payments')), { amount, days, note, date:F.serverTimestamp() });
+          await b.commit();
+        },
+        async remove(id) {
+          const pays = await F.getDocs(F.collection(db, 'apps', id, 'payments'));
+          const b = F.writeBatch(db);
+          pays.forEach((p) => b.delete(p.ref));
+          b.delete(F.doc(db, 'apps', id)); b.delete(F.doc(db, 'licenses', id));
+          await b.commit();
+        },
+      };
+    },
+  };
+}
+
+/* ───────── واجهة ───────── */
+const ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
+
+function header(user, onLogout) {
+  return `<header class="top"><div class="in">
+    <div class="brand"><span class="logo">${ICON}</span><span>لوحة التحكم بالتطبيقات</span>${DEMO ? '<span class="badge-demo">عرض تجريبي</span>' : ''}</div>
+    <div class="spacer"></div><span class="who">${esc(user.email)}</span>
+    ${DEMO ? '' : '<button class="btn small" id="logout">خروج</button>'}</div></header>`;
+}
+
+function showSetup() {
+  $root.innerHTML = `<div class="center"><div class="box"><h1>إعداد لوحة التحكم</h1>
+    <p>لم تُضبط إعدادات Firebase بعد. افتح الملف <b>control-panel/config.js</b> في مستودعك وضع قيم مشروع التحكم، ثم أعد تحميل الصفحة.</p>
+    <p>لمعاينة التصميم الآن: <a href="?demo=1">افتح العرض التجريبي</a>.</p></div></div>`;
+}
+
+function showLogin(fb, message = '') {
+  $root.innerHTML = `<div class="center"><form class="box" id="lf" autocomplete="on">
+    <div class="logo" style="width:48px;height:48px;border-radius:14px">${ICON}</div>
+    <h1>تسجيل دخول المالك</h1>
+    <label class="f">البريد الإلكتروني<input type="email" id="em" required autocomplete="username"></label>
+    <label class="f">كلمة المرور<input type="password" id="pw" required autocomplete="current-password"></label>
+    <div class="err" id="er">${esc(message)}</div>
+    <button class="btn primary" style="justify-content:center">دخول</button></form></div>`;
+  document.getElementById('lf').onsubmit = async (e) => {
+    e.preventDefault();
+    const er = document.getElementById('er'); er.textContent = '';
+    try { await fb.login(document.getElementById('em').value.trim(), document.getElementById('pw').value); }
+    catch { er.textContent = 'البريد أو كلمة المرور غير صحيحة'; }
+  };
+}
+
+function showDenied(fb, user) {
+  $root.innerHTML = `<div class="center"><div class="box"><h1>غير مصرّح</h1>
+    <p>هذا الحساب ليس مالكا للوحة. لإضافته: في Firebase ← Firestore أنشئ مجموعة <b>admins</b> ومستندا رقمه (Document ID) هو المعرّف التالي، ثم أعد تحميل الصفحة:</p>
+    <code class="k">${esc(user.uid)}</code>
+    <button class="btn" id="lo">تسجيل الخروج</button></div></div>`;
+  document.getElementById('lo').onclick = () => fb.logout();
+}
+
+function dashboard(ad) {
+  let apps = [], filter = 'all', q = '';
+  const unsub = ad.subscribe((list) => { apps = list; paint(); });
+
+  function paint() {
+    const st = apps.map((a) => ({ a, s: state(a) }));
+    const cnt = (k) => st.filter((x) => x.s.key === k).length;
+    const stats = [
+      ['كل التطبيقات', apps.length, ''], ['نشطة', cnt('active') + cnt('soon'), 'ok'],
+      ['موقوفة / منتهية', cnt('suspended') + cnt('expired'), 'bad'], ['تنتهي قريبا', cnt('soon'), 'warn'],
+      ['إجمالي المقبوض', money(apps.reduce((s, a) => s + (a.totalPaid || 0), 0)), ''],
+    ];
+    const shown = st.filter(({ a, s }) => {
+      if (filter === 'active' && !['active', 'soon'].includes(s.key)) return false;
+      if (filter === 'stopped' && !['suspended', 'expired'].includes(s.key)) return false;
+      if (filter === 'soon' && s.key !== 'soon') return false;
+      return !q || (a.name + ' ' + a.client).toLowerCase().includes(q.toLowerCase());
+    });
+    $root.innerHTML = header(ad.user) + `<div class="wrap">
+      <section class="stats">${stats.map(([k, v, c]) => `<div class="stat ${c}"><div class="k">${k}</div><div class="v">${esc(v)}</div></div>`).join('')}</section>
+      <div class="toolbar">
+        <input class="search" id="q" placeholder="ابحث باسم التطبيق أو الزبون…" value="${esc(q)}" aria-label="بحث">
+        <div class="chips">${[['all','الكل'],['active','نشطة'],['soon','تنتهي قريبا'],['stopped','موقوفة']].map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${filter === k}">${l}</button>`).join('')}</div>
+        <button class="btn primary" id="add">+ تطبيق جديد</button></div>
+      ${shown.length ? `<div class="grid">${shown.map(({ a, s }) => card(a, s)).join('')}</div>`
+        : `<div class="empty">${apps.length ? 'لا نتائج مطابقة' : 'لا توجد تطبيقات بعد. أضف أول تطبيق ثم انسخ معرّفه وضعه في بناء التطبيق.'}</div>`}</div>`;
+    bind();
+  }
+
+  function card(a, s) {
+    const stopped = a.status === 'suspended';
+    return `<article class="app s-${s.key}" data-id="${esc(a.id)}">
+      <div class="row"><div><h3>${esc(a.name)}</h3><div class="client">${esc(a.client || 'بلا زبون')}</div></div><span class="pill ${s.cls}">${esc(s.label)}</span></div>
+      <dl><dt>ينتهي الاشتراك</dt><dd>${fmtDate(a.validUntil)}</dd>
+          <dt>آخر اتصال</dt><dd>${ago(a.lastSeen)}${a.version ? ' · v' + esc(a.version) : ''}</dd>
+          <dt>السعر</dt><dd>${money(a.price)}</dd><dt>المقبوض</dt><dd>${money(a.totalPaid)}</dd></dl>
+      <div class="idbox" title="معرّف التطبيق"><span>${esc(a.id)}</span><button class="btn small" data-act="copy">نسخ</button></div>
+      <div class="actions">
+        <button class="btn kill ${stopped ? 'good' : 'danger'}" data-act="toggle">${stopped ? '▶ إعادة تفعيل التطبيق' : '■ إيقاف التطبيق الآن'}</button>
+        <button class="btn small" data-act="pay">تسجيل دفعة</button>
+        <button class="btn small" data-act="edit">تعديل</button>
+        <button class="btn small" data-act="del">حذف</button></div></article>`;
+  }
+
+  function bind() {
+    document.getElementById('logout')?.addEventListener('click', () => ad.logout?.());
+    document.getElementById('q').oninput = (e) => { q = e.target.value; const p = e.target.selectionStart; paint(); const n = document.getElementById('q'); n.focus(); n.setSelectionRange(p, p); };
+    document.querySelectorAll('.chip').forEach((c) => c.onclick = () => { filter = c.dataset.f; paint(); });
+    document.getElementById('add').onclick = () => editDialog();
+    document.querySelectorAll('.app [data-act]').forEach((b) => b.onclick = () => {
+      const id = b.closest('.app').dataset.id, a = apps.find((x) => x.id === id);
+      ({ copy: () => navigator.clipboard.writeText(id).then(() => toast('تم نسخ المعرّف'), () => toast('تعذر النسخ')),
+         toggle: () => toggle(a), pay: () => payDialog(a), edit: () => editDialog(a), del: () => del(a) })[b.dataset.act]();
+    });
+  }
+
+  function dialog(html, onSubmit, okLabel = 'حفظ', okClass = 'primary') {
+    const d = document.createElement('dialog');
+    d.innerHTML = `<form method="dialog"><div class="dlg-h">${html.title}</div><div class="dlg-b">${html.body}</div>
+      <div class="dlg-f"><button class="btn ${okClass}" value="ok">${okLabel}</button><button class="btn" value="cancel" formnovalidate>إلغاء</button></div></form>`;
+    document.body.appendChild(d); d.showModal();
+    d.addEventListener('close', async () => {
+      if (d.returnValue === 'ok') { try { await onSubmit(d); } catch (e) { toast('تعذر تنفيذ العملية'); console.error(e); } }
+      d.remove();
+    });
+  }
+  const val = (d, n) => d.querySelector(`[name=${n}]`).value.trim();
+
+  function toggle(a) {
+    const stop = a.status !== 'suspended';
+    dialog({ title: stop ? 'إيقاف التطبيق' : 'إعادة التفعيل',
+      body: `<p>${stop ? `سيتوقف تطبيق «${esc(a.name)}» عند الزبون في أقرب فحص (خلال دقائق) وتظهر له رسالة الإيقاف. لا تُحذف أي بيانات.` : `سيعود تطبيق «${esc(a.name)}» للعمل عند الزبون في أقرب فحص.`}</p>` },
+      async () => { await ad.setStatus(a.id, stop ? 'suspended' : 'active'); toast(stop ? 'تم إيقاف التطبيق' : 'تمت إعادة التفعيل'); },
+      stop ? 'تأكيد الإيقاف' : 'تأكيد التفعيل', stop ? 'danger' : 'good');
+  }
+
+  function del(a) {
+    dialog({ title: 'حذف التطبيق', body: `<p>سيُحذف «${esc(a.name)}» وسجل دفعاته نهائيا، ويتوقف تطبيق الزبون لأن ترخيصه سيصبح غير موجود.</p>` },
+      async () => { await ad.remove(a.id); toast('تم الحذف'); }, 'حذف نهائي', 'danger');
+  }
+
+  function payDialog(a) {
+    dialog({ title: `تسجيل دفعة — ${esc(a.name)}`, body: `
+      <div class="two"><label class="f">المبلغ (دج)<input name="amount" type="number" min="0" required value="${a.price || ''}"></label>
+      <label class="f">مدة التمديد (أيام)<input name="days" type="number" min="1" value="30" required></label></div>
+      <label class="f">ملاحظة<input name="note" maxlength="120" placeholder="مثال: تحويل CCP"></label>
+      <p class="hint">يُمدَّد الاشتراك من تاريخ انتهائه الحالي (أو من اليوم إن انتهى) ويُفعَّل التطبيق تلقائيا.</p>` },
+      async (d) => { const amount = Number(val(d, 'amount')), days = Number(val(d, 'days'));
+        if (!(amount >= 0) || !(days >= 1)) return toast('قيم غير صحيحة');
+        await ad.pay(a.id, amount, days, val(d, 'note')); toast('سُجلت الدفعة وفُعّل التطبيق'); }, 'تسجيل');
+  }
+
+  function editDialog(a) {
+    const isNew = !a, id = a?.id || newId(), v = a || { name:'', client:'', price:'', status:'active', validUntil:new Date(Date.now() + 30 * DAY), message:'', notes:'' };
+    dialog({ title: isNew ? 'تطبيق جديد' : 'تعديل التطبيق', body: `
+      <label class="f">اسم التطبيق<input name="name" required maxlength="60" value="${esc(v.name)}"></label>
+      <label class="f">الزبون<input name="client" maxlength="60" value="${esc(v.client)}"></label>
+      <div class="two"><label class="f">سعر الاشتراك (دج)<input name="price" type="number" min="0" value="${esc(v.price)}"></label>
+      <label class="f">ينتهي في<input name="until" type="date" value="${toInput(v.validUntil)}"><span class="hint">اتركه فارغا لعدم الانتهاء</span></label></div>
+      <label class="f">رسالة الإيقاف (تظهر للزبون)<textarea name="message" rows="2" maxlength="200" placeholder="تم إيقاف الخدمة لعدم تسديد المستحقات. تواصل مع المطوّر.">${esc(v.message)}</textarea></label>
+      <label class="f">ملاحظات خاصة بك<textarea name="notes" rows="2" maxlength="300">${esc(v.notes)}</textarea></label>
+      ${isNew ? `<p class="hint">معرّف التطبيق (يُنسخ لاحقا من البطاقة): <b dir="ltr">${esc(id)}</b></p>` : ''}` },
+      async (d) => { if (!val(d, 'name')) return toast('اسم التطبيق مطلوب');
+        await ad.save(id, { name:val(d, 'name'), client:val(d, 'client'), price:Number(val(d, 'price')) || 0, notes:val(d, 'notes'),
+          message:val(d, 'message'), status:v.status || 'active', validUntil:fromInput(val(d, 'until')) }, isNew);
+        toast(isNew ? 'أُضيف التطبيق، انسخ معرّفه من البطاقة' : 'تم الحفظ'); });
+  }
+
+  return unsub;
+}
+
+/* ───────── التشغيل ───────── */
+(async function main() {
+  if (DEMO) { dashboard(demoAdapter()); return; }
+  if (!firebaseConfig.apiKey || firebaseConfig.apiKey === 'REPLACE_ME') { showSetup(); return; }
+  let fb, unsub;
+  try { fb = await firebaseAdapter(); } catch (e) { $root.innerHTML = '<div class="center"><div class="box"><h1>تعذر تحميل Firebase</h1><p>تحقق من الاتصال ومن config.js.</p></div></div>'; return; }
+  fb.A.onAuthStateChanged(fb.auth, async (user) => {
+    unsub && unsub(); unsub = null;
+    if (!user) return showLogin(fb);
+    if (!(await fb.isOwner(user.uid))) return showDenied(fb, user);
+    const ad = fb.adapterFor(user); ad.logout = fb.logout;
+    unsub = dashboard(ad);
+  });
+})();
+</script>
+</body>
+</html>

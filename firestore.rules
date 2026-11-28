@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // المالك: مستند باسم UID حسابك داخل المجموعة admins (تنشئه يدويا من لوحة Firebase)
+    function isOwner() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // الترخيص: يقرؤه التطبيق بمعرّفه (get فقط، ولا يمكن سرد القائمة)، ولا يحوي بيانات خاصة.
+    match /licenses/{id} {
+      allow get: if true;
+      allow list: if isOwner();
+      allow create, delete: if isOwner();
+      allow update: if isOwner()
+        // أو نبضة اتصال من التطبيق: lastSeen و version فقط
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen', 'version'])
+            && request.resource.data.lastSeen == request.time
+            && request.resource.data.version is string
+            && request.resource.data.version.size() <= 20);
+    }
+
+    // بيانات الزبائن والدفعات: للمالك فقط
+    match /apps/{id} {
+      allow read, write: if isOwner();
+      match /payments/{pid} {
+        allow read, write: if isOwner();
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
